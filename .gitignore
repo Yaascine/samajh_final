@@ -1,0 +1,36 @@
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+node_modules/
+.next/
+dist/
+coverage/
+*.log
+*.tsbuildinfo
+.env
+.DS_Store
+
+# Per-machine editor state; launch.json is shared, this is not.
+.claude/settings.local.json
+
+# Student work never enters version control.
+data/uploads/
+data/corrected/
+data/evidence/
+data/batches/
+data/*.db
+data/*.db-journal
+# SQLite WAL sidecars appear and vanish with every test run.
+data/*.db-shm
+data/*.db-wal
+
+# Generated demo assets are reproducible from scripts/.
+data/demo/*.png
+data/demo/*.jpg
+
+# Next generates these on first dev run; see agentRules in next.config.mjs.
+apps/web/certificates/
+*.pem
+*.key
+*.p12

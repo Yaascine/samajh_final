@@ -1,0 +1,13 @@
+{
+  "name": "@samajh/ticket-templates",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Versioned exit-ticket definitions shared by the print renderer, the crop pipeline and the browser scanner.",
+  "type": "module",
+  "main": "./index.ts",
+  "types": "./index.ts",
+  "exports": {
+    ".": "./index.ts",
+    "./grade5-fractions-unlike-v1.json": "./grade5-fractions-unlike-v1.json"
+  }
+}

@@ -1,0 +1,17 @@
+{
+  "name": "samajh",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "pnpm -r --if-present test",
+    "typecheck": "pnpm -r typecheck",
+    "dev": "pnpm --filter @samajh/web dev",
+    "build": "pnpm --filter @samajh/web build"
+  },
+  "devDependencies": {
+    "typescript": "^5.9.3",
+    "vitest": "^4.1.10"
+  },
+  "packageManager": "pnpm@11.13.0"
+}
