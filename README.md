@@ -306,7 +306,7 @@ Install Node.js 22 or newer, then run:
 
 ```bash
 corepack enable
-corepack prepare pnpm@11.13.0 --activate
+corepack prepare pnpm@11.20.0 --activate
 ```
 
 ### Python cannot create `.venv`
