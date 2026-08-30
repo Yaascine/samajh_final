@@ -111,15 +111,15 @@ and no real work is lost after refresh or a brief disconnect.
 One successful photograph already in the historical test notes is only a smoke
 test and must not be converted into an accuracy claim.
 
-### P1: operational packaging
+### P1: signed native packaging and field operations
 
-- Add an easy production launcher or operating-system service.
-- Document backup and restore of SQLite plus the local image tree.
-- Keep the host awake during classroom sessions and show clearer recovery
-  guidance when it sleeps.
-- Verify secure cookies and private LAN certificates on the target phone.
-- Decide whether a 7–8 minute serialized processing time for 30 tickets is
-  acceptable; optimize only after measuring the actual target machine.
+- The production source launcher, portable app-data paths, first-run setup,
+  health/smoke checks, logs, safe stop, and backup/restore docs are complete.
+- A signed `.dmg`, `.msi`, and distribution package are not provided.
+- Keep the host awake during classroom sessions and verify private LAN HTTPS
+  plus secure cookies on each target phone.
+- Decide whether serialized processing time for a full class is acceptable;
+  optimize only after measuring the actual target machine.
 
 ### P2: broader product scope
 
@@ -147,9 +147,11 @@ This is an architecture and privacy change, not a configuration tweak.
 | Goal | Command or location |
 | --- | --- |
 | Install/migrate | `./scripts/setup.sh` |
-| Run API + web | `./scripts/dev.sh` |
-| Use another web port | `WEB_PORT=3001 ./scripts/dev.sh` |
-| Create first admin | `./.venv/bin/python scripts/create_admin.py --username admin` |
+| Production launch | platform `Start-Samajh` file |
+| Production stop | platform `Stop-Samajh` file |
+| Development API + web | `./scripts/dev.sh` |
+| Other production ports | `SAMAJH_WEB_PORT=3001 SAMAJH_API_PORT=8001 ./start-samajh.sh` |
+| Create first admin | browser `/setup` (CLI fallback: `scripts/create_admin.py`) |
 | Run everything | `./scripts/verify.sh` |
 | Backend tests | `./.venv/bin/python -m pytest -q apps/api/tests` |
 | Frontend/scanner tests | `pnpm test` |

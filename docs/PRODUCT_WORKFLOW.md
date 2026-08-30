@@ -39,6 +39,11 @@ from concept.
 Teacher opens the scanner and picks **Single** or **Batch** (2–5 tickets per
 frame).
 
+From the session page, **Open phone scanner** shows a session-bound QR and LAN
+URL. A phone camera needs trusted private HTTPS; when that is not configured,
+the same panel provides a photo/file upload fallback that uses the identical
+backend pipeline.
+
 There is no shutter button. The camera captures when the paper is fully
 visible, large enough, sharp, well-lit, stable, non-overlapping, and not
 already captured. The teacher's loop is:

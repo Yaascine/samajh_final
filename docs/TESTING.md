@@ -9,8 +9,8 @@ pnpm -r typecheck && pnpm build
 ./.venv/bin/python scripts/poc_ollama.py               # live model smoke test
 ```
 
-`poc_ollama.py` exits non-zero on extraction failure, so it doubles as a
-pre-demo check.
+`poc_ollama.py --image /path/to/authorized-image` exits non-zero on extraction
+failure, so it doubles as a pre-demo check without embedding a developer path.
 
 Real-model integrations are opt-in and never silently substitute fixtures:
 
@@ -150,6 +150,21 @@ the dashboard, deterministic demo session, evidence images, correction options,
 English/Urdu direction, health/privacy pages and the 390 × 844 responsive
 breakpoint. Physical camera behavior remains a phone-on-paper acceptance gate.
 
+The repeatable Chrome judge flow runs against an already-open production
+launcher instance and includes Axe checks plus desktop/mobile screenshots:
+
+```bash
+E2E_BASE_URL=http://127.0.0.1:3000 \
+E2E_ADMIN_USERNAME=your-local-admin \
+E2E_ADMIN_PASSWORD=your-local-password \
+pnpm test:e2e
+```
+
+It creates an isolated teacher account, verifies forced temporary-password
+change, launches the labelled Demo Mode, exercises the session workspace at
+1280 px and 390 × 844, and fails on serious/critical Axe findings. Artifacts
+are local and gitignored.
+
 ## Phase-completion rule
 
 A change is complete only when its tests run and pass, type checks pass,
@@ -190,8 +205,8 @@ those HMR sockets fail with 502 and on-demand chunks can hang, leaving a page
 that is visually server-rendered but never hydrates — the Start Camera button
 presses but nothing happens because the click handler was never attached.
 `next start` serves prebuilt, hashed assets with no HMR socket, so hydration
-is reliable. The scanner's topbar shows a `HYDRATED · <build-id>` badge; if it
-reads `SSR-ONLY`, the page is not hydrated and clicks cannot work.
+is reliable. Add `?debug=1` to expose authorized scanner diagnostics; debug
+controls and hydration details stay hidden from the normal teacher surface.
 
 **Never use this route for student work.** The scanner now uploads through the
 same-origin Next proxy, so an image would cross the public tunnel. Use Route A

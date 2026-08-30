@@ -1,374 +1,194 @@
 # Samajh (سمجھ)
 
-Samajh is a local-first classroom tool for finding Grade 5 fraction
-misconceptions from anonymous handwritten exit tickets. A teacher prints the
-tickets, scans them with a phone, reviews uncertain transcriptions, sees a
-class misconception radar, and opens a focused English or Urdu reteach lesson.
+## 1. Project overview
 
-The application is a working, tested MVP. Its deterministic Demo Mode works
-without any AI model. Real handwriting processing currently uses a local
-Ollama vision model and still needs physical classroom validation before it
-should be trusted with real student work.
+Samajh is a local-first classroom tool for finding Grade 5 fraction misconceptions from anonymous handwritten exit tickets. A teacher prints tickets, captures them with a laptop or phone, reviews uncertain readings, sees a class misconception radar, and opens a focused English or Urdu reteach lesson.
 
-## What is implemented
+This release candidate is installable from the repository on macOS, Windows, and Linux. Runtime data lives in the user's application-data directory, not in Git. Real handwriting is transcribed by the local `qwen3-vl:8b` Ollama model; deterministic Python rules—not the model—classify misconceptions.
 
-- Secure local teacher and administrator accounts
-- Argon2 password hashes and opaque HTTP-only session cookies
-- Desktop and mobile English/Urdu interface with RTL support
-- Printable anonymous Grade 5 fraction tickets
-- Single-ticket and 2–5 ticket camera scanning
-- Browser-side IndexedDB upload queue with reconnect and retry behavior
-- Local image correction, QR decoding, evidence cropping and retention
-- Local Ollama transcription with deterministic misconception rules
-- Confidence-based abstention and teacher review
-- Class radar, evidence views, corrections, lessons, reports and CSV export
-- Administrator user management, health, job retry and system settings
-- Clearly labelled synthetic Demo Mode that does not require Ollama
+Physical printed-paper validation with a real phone remains explicitly **pending**. Do not turn the successful software and real-model tests into a classroom accuracy claim.
 
-## Project status
+## 2. One-click quick start
 
-| Area | Status |
+Install the prerequisites once, download or extract the repository, then launch:
+
+- **macOS:** double-click `Start-Samajh.command`.
+- **Windows:** double-click `Start-Samajh.bat`.
+- **Linux:** double-click/run `start-samajh.sh` (mark it executable if the archive removed permissions).
+
+The first run creates the Python environment, installs locked dependencies, migrates SQLite, builds the production Next.js app, checks Ollama, and opens `/setup`. Create the first administrator in the browser—there is no shared or default password. Later launches reuse completed setup and start much faster.
+
+Stop with the matching `Stop-Samajh` file or `Ctrl+C` in the launcher window. See [INSTALL.md](INSTALL.md) for prerequisites and OS details.
+
+## 3. Exact prerequisites
+
+- Python **3.11, 3.12, or 3.13** with `venv`
+- Node.js **20.9+** (Node 22 LTS recommended)
+- Corepack/pnpm (`corepack enable`)
+- Git only when cloning rather than downloading an archive
+- Optional for real handwriting: [Ollama](https://ollama.com/download) and about 6 GB free for `qwen3-vl:8b`
+
+The launcher detects missing or unsupported tools and prints an actionable message. Ollama is optional for setup and Demo Mode; Python and Node are required because this repository is a source distribution, not a native binary bundle.
+
+## 4. First-run behavior
+
+On first launch Samajh:
+
+1. creates `.venv` with a supported Python;
+2. installs `apps/api/requirements.txt` and the frozen pnpm lockfile;
+3. creates an untracked `.env` when absent;
+4. creates/migrates the database in the platform app-data folder;
+5. creates uploads, corrected images, evidence, logs, and runtime folders there;
+6. builds and starts production FastAPI and Next.js servers;
+7. checks Ollama and offers to pull `qwen3-vl:8b` in an interactive terminal;
+8. opens the first-admin setup page.
+
+An older `data/samajh.db` installation is copied safely to the new app-data location once; originals are left untouched. Dependency and source hashes prevent needless installs/builds on later launches.
+
+## 5. Normal launch behavior
+
+Normal launches run migrations, verify the build/setup hashes, start FastAPI on loopback, start the production web app, health-check both, and open the login page. They do not run dev servers, watchers, or hot reload. The launcher refuses to kill unrelated processes or take occupied ports.
+
+Keep the launcher window open while using Samajh. Local processing is serialized by default so the 8B model remains usable on a 16 GB laptop. A ticket request has a bounded six-minute proxy/client window; failures stay retryable and are never converted into invented answers.
+
+## 6. Data and logs
+
+Default private storage:
+
+| OS | Location |
 | --- | --- |
-| Public, teacher and administrator UI | Implemented |
-| Authentication and authorization | Implemented and tested |
-| Demo Mode without an AI model | Implemented and tested |
-| Offline browser queue | Implemented and tested |
-| Local Ollama integration | Implemented; one real handwriting smoke test passed |
-| Real printed-ticket camera acceptance | **Not completed** |
-| Multi-student handwriting accuracy study | **Not completed** |
-| Packaged production installer/service | **Not completed** |
+| macOS | `~/Library/Application Support/Samajh` |
+| Windows | `%LOCALAPPDATA%\Samajh` |
+| Linux | `$XDG_DATA_HOME/samajh` or `~/.local/share/samajh` |
 
-Do not describe the scanner or handwriting recognition as classroom-reliable
-until the two physical validation gates above have passed. See
-[Maintainer handoff](docs/HANDOFF.md) for the prioritized remaining work.
+The folder contains `samajh.db`, local images/evidence, generated output, `logs/`, and launcher state. Override it with `SAMAJH_DATA_DIR` for portable/testing use. Back up and restore the entire folder while Samajh is stopped; SQLite and its evidence paths belong together.
 
-## How the system works
+Logs are `logs/api.log`, `logs/web.log`, and, when Samajh started it, `logs/ollama.log`. No student names are collected; ticket codes are anonymous.
+
+## 7. Ollama/model behavior
+
+With Ollama and `qwen3-vl:8b` available, each question-specific evidence crop is transcribed locally. Prompts forbid solving or correcting student work, strict JSON is parsed at the trust boundary, and deterministic rules classify the transcription.
+
+If Ollama is missing, stopped, incompatible, or the model is absent:
+
+- Samajh still starts;
+- setup, accounts, printing, sessions, Demo Mode, review, reports, and fallback lessons remain usable;
+- real uploads become review-safe instead of receiving fabricated classifications;
+- health pages show the exact AI state and recovery action.
+
+Install later with `ollama pull qwen3-vl:8b`, then restart or use the health retry action. Never expose Ollama to the internet.
+
+## 8. First admin creation
+
+The browser setup route creates exactly one initial administrator and signs it in with an HttpOnly cookie. Usernames are normalized, passwords require at least 12 characters, and Argon2id hashes are stored—never plaintext. A database sentinel plus the zero-account check prevents a second first-admin race. After setup, the endpoint permanently refuses further creation.
+
+Administrators create teacher accounts under **Admin → Teachers**. Temporary teacher passwords must be changed at first login. The legacy `scripts/create_admin.py` command follows the same zero-account restriction for recovery/terminal installs.
+
+## 9. Teacher workflow
+
+1. Sign in and select English or Urdu/RTL.
+2. Create/select a class and session.
+3. Print anonymous tickets at **100% scale, A4 landscape**—do not use “fit to page.”
+4. Capture one ticket or batches of two to five, or use the upload fallback.
+5. Continue scanning while the durable IndexedDB queue uploads and processes earlier captures.
+6. Resolve uncertain evidence in **Review**.
+7. Inspect and confirm the evidence-backed class radar.
+8. Generate/open the five-minute reteach lesson.
+9. Open the report or export CSV.
+
+Every radar conclusion links back to the relevant crop. Low-confidence results are excluded until a teacher decides them. See [docs/PRODUCT_WORKFLOW.md](docs/PRODUCT_WORKFLOW.md).
+
+## 10. Phone scanning and upload fallback
+
+Open a session and choose **Open phone scanner**. Samajh shows a session-specific QR code and same-LAN address. The desktop server listens on the LAN for the web UI, while FastAPI and Ollama remain loopback-only.
+
+Camera APIs require a trusted secure context. A plain `http://192.168…` phone link can open the page but normally cannot start the camera. Configure a trusted private HTTPS URL with `SAMAJH_SCANNER_BASE_URL`; the system status page reports whether camera capture is ready. The same page always offers file/photo upload, which sends the selected image through the identical upload, correction, evidence, AI, rule, review, radar, lesson, and report pipeline.
+
+Do not use a public tunnel with student work. The private-certificate procedure and physical acceptance checklist are in [docs/TESTING.md](docs/TESTING.md).
+
+## 11. Demo mode
+
+**Launch Demo Mode** creates clearly labelled synthetic Grade 5 fraction data so judges can exercise review, radar, lessons, and reports without Ollama or paper. Demo results are never presented as student captures or real AI output.
+
+The admin-only reset removes only the exact fixture demo sessions/classes and `data/demo` artifacts after typing `RESET DEMO DATA`. It does not wipe accounts, ordinary sessions, or the whole application-data directory.
+
+## 12. Admin workflow
+
+Administrators can create/disable teachers, reset temporary passwords, inspect audit and processing events, retry failed jobs, review backend/frontend/database/storage/Ollama/model/scanner health, change persisted local runtime settings, and reset fixture demo data. Ordinary teacher routes are ownership-scoped; admin APIs require the administrator role.
+
+## 13. Architecture
 
 ```text
-Phone or laptop browser
-        │
-        │ same-origin HTTP/HTTPS
-        ▼
-Next.js web application
-        │
-        │ /api proxy
-        ▼
-FastAPI ─────► SQLite and local image folders
-        │
-        └────► Ollama qwen3-vl:8b (optional for Demo Mode)
+Phone/laptop browser
+  → Next.js production UI + durable IndexedDB queue
+  → same-origin /api proxy
+  → FastAPI on 127.0.0.1
+  → SQLite + private local image/evidence folders
+  → Ollama qwen3-vl:8b on 127.0.0.1 (optional)
+  → deterministic rules + confidence/abstention
+  → review → radar → lesson/report
 ```
 
-1. Next.js provides the interface and camera scanner.
-2. Captures are saved in IndexedDB before upload, so a refresh or brief network
-   interruption does not silently discard them.
-3. FastAPI validates and straightens each image, decodes the ticket QR, and
-   creates question-specific evidence crops.
-4. With Ollama enabled, the vision model transcribes one question crop at a
-   time. It is instructed not to solve or correct the student's mathematics.
-5. Deterministic Python rules classify the transcription. Low-confidence work
-   is held for teacher review and excluded from radar percentages.
-6. SQLite stores accounts, sessions, tickets, results, corrections and audit
-   events. Student names are never collected.
+FastAPI is the authorization and data boundary. Next middleware improves navigation but is not trusted for security. See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) and [docs/DECISIONS.md](docs/DECISIONS.md).
 
-## Easiest start: Demo Mode without a model
+## 14. Verification
 
-This is the recommended first path for a new collaborator. It exercises login,
-sessions, review, radar, lessons and reports with clearly labelled synthetic
-data. Ollama is not required.
-
-### 1. Install prerequisites
-
-- [Git](https://git-scm.com/downloads)
-- [Node.js 22 or newer](https://nodejs.org/)
-- Python 3.11 or newer
-- `pnpm` 11, enabled with `corepack enable`
-
-Windows users should use [WSL 2 with Ubuntu](https://learn.microsoft.com/windows/wsl/install).
-Run every command below inside the Ubuntu terminal and clone the project into
-the Linux home directory, not `/mnt/c`, for faster installs.
-
-### 2. Clone and set up
-
-```bash
-git clone https://github.com/Yaascine/samajh.git
-cd samajh
-corepack enable
-./scripts/setup.sh
-```
-
-The setup script:
-
-- creates `.venv`,
-- installs Python and pnpm dependencies,
-- creates a local `.env` from `.env.example`, and
-- migrates a new local SQLite database.
-
-It does not download an AI model or create a default password.
-
-### 3. Select no-model mode
-
-Open `.env` in a text editor and change:
-
-```dotenv
-SAMAJH_AI_PROVIDER=manual
-```
-
-`manual` is the honest no-model mode: real uploads are sent for teacher review
-instead of receiving invented transcriptions. The labelled Demo Mode still
-contains deterministic synthetic results.
-
-### 4. Create the first administrator
-
-```bash
-./.venv/bin/python scripts/create_admin.py --username admin
-```
-
-Enter a password of at least 12 characters twice. No characters appear while
-typing the password; that is normal.
-
-### 5. Start Samajh
-
-```bash
-./scripts/dev.sh
-```
-
-Open [http://localhost:3000/login](http://localhost:3000/login), sign in as the
-administrator, open **Teachers**, and create a teacher account. Sign out, sign
-in as that teacher, and choose **Launch Demo Mode** on the dashboard.
-
-If port 3000 is already occupied:
-
-```bash
-WEB_PORT=3001 ./scripts/dev.sh
-```
-
-Press `Ctrl+C` in the terminal to stop both the web and API processes.
-
-## Optional: enable real local handwriting AI
-
-Claude, ChatGPT or Claude Code can help modify this repository, but they are
-not automatically the runtime vision model used by Samajh. The implemented
-runtime integration is Ollama.
-
-1. Install [Ollama](https://ollama.com/download).
-2. Download the model (about 6 GB):
-
-   ```bash
-   ollama pull qwen3-vl:8b
-   ```
-
-3. Change `.env` to:
-
-   ```dotenv
-   SAMAJH_AI_PROVIDER=ollama
-   OLLAMA_MODEL=qwen3-vl:8b
-   ```
-
-4. Start Ollama if it is not already running:
-
-   ```bash
-   ollama serve
-   ```
-
-5. Start Samajh with `./scripts/dev.sh`.
-
-The first model request may take 30–40 seconds. Warm processing is roughly
-15 seconds for a three-question ticket on the original 16 GB Apple Silicon
-test machine. AI concurrency intentionally defaults to one.
-
-To use a hosted model such as Anthropic Claude instead, a maintainer must add a
-new provider adapter and make an explicit privacy decision. Do not send student
-images to a cloud service merely by inserting an API key.
-
-## Everyday workflow
-
-1. Administrator creates teacher accounts.
-2. Teacher creates a class and session.
-3. Teacher prints tickets at **100% scale, A4 landscape**. Do not use “fit to
-   page.”
-4. Students complete anonymous tickets.
-5. Teacher opens the session scanner on a phone and captures single tickets or
-   batches of two to five.
-6. The browser queue uploads each capture and starts processing.
-7. Teacher resolves anything in **Review**.
-8. Confirmed results appear in the radar.
-9. Teacher opens the generated or fallback lesson and exports the report.
-
-## Phone camera setup
-
-Browsers allow camera access only from a secure context. `localhost` works on
-the laptop, but a phone cannot use the camera at plain
-`http://192.168.x.x:3000`.
-
-For real student work, create and trust a private LAN certificate with
-`mkcert`; keep FastAPI bound to `127.0.0.1`. Full instructions are in
-[Testing: physical phone setup](docs/TESTING.md#testing-the-scanner-on-a-physical-phone).
-
-`scripts/phone_test.sh` creates a public Cloudflare test URL. Use it only with
-blank paper or synthetic Demo Mode data. Images sent through that URL leave
-the local network.
-
-## Configuration
-
-Copy `.env.example` to `.env` and edit local values. Important settings:
-
-| Variable | Purpose | Default |
-| --- | --- | --- |
-| `SAMAJH_AI_PROVIDER` | `ollama`, `manual`, or labelled test-only `mock` | `ollama` |
-| `OLLAMA_MODEL` | Local Ollama vision model | `qwen3-vl:8b` |
-| `SAMAJH_AI_MAX_CONCURRENCY` | Simultaneous model requests | `1` |
-| `SAMAJH_CONFIDENCE_THRESHOLD` | Below this, require teacher review | `0.85` |
-| `SAMAJH_IMAGE_RETENTION_DAYS` | Local image retention | `30` |
-| `SAMAJH_SESSION_HOURS` | Login session lifetime | `12` |
-| `SAMAJH_SECURE_COOKIES` | Require HTTPS for login cookies | `false` locally |
-
-Never commit `.env`, local databases, certificates, student captures or API
-keys. They are excluded by `.gitignore`.
-
-## Verification
-
-Run the complete local verification suite:
+Run the model-free release gate:
 
 ```bash
 ./scripts/verify.sh
 ```
 
-This runs:
-
-- 245 FastAPI/Python tests (two real-Ollama tests remain opt-in),
-- 207 scanner and route-protection tests,
-- TypeScript type checking,
-- Python byte-compilation,
-- the production Next.js build, and
-- a migration against a new temporary SQLite database.
-
-The explicit real-model test never substitutes mock data:
+Run installed-service smoke checks while Samajh is open:
 
 ```bash
-cd apps/api
-SAMAJH_RUN_OLLAMA_INTEGRATION=1 ../../.venv/bin/python -m pytest -q -s \
-  tests/test_real_ollama_integration.py
+./.venv/bin/python scripts/smoke_test.py
 ```
 
-GitHub Actions runs the model-free test, typecheck, build and migration gates
-for every push and pull request.
-
-## Repository map
-
-```text
-apps/web/                 Next.js UI, authentication shell and camera scanner
-apps/api/                 FastAPI, SQLite models, image pipeline and AI provider
-packages/scanner-core/    Pure TypeScript scanner/queue state and algorithms
-packages/ticket-templates/Versioned printable ticket layouts and crop regions
-scripts/                  Setup, start, migration, demo and verification tools
-docs/                     Architecture, decisions, testing and maintainer handoff
-data/                     Local runtime data; sensitive contents are gitignored
-```
-
-Useful starting documents:
-
-- [Maintainer handoff](docs/HANDOFF.md): remaining work and code entry points
-- [Architecture](docs/ARCHITECTURE.md): trust boundaries and data flow
-- [Testing](docs/TESTING.md): scanner fixtures and physical acceptance protocol
-- [Decisions](docs/DECISIONS.md): why the implementation differs from the PRD
-- [Product workflow](docs/PRODUCT_WORKFLOW.md): intended teacher experience
-- [CLAUDE.md](CLAUDE.md): focused instructions for Claude Code or another agent
-
-The original product brief is retained as `samajh_prd.pdf` for requirements
-context. Where it conflicts with implemented local-first decisions, follow
-`docs/DECISIONS.md` and the current source.
-
-## Continuing with Claude or another coding agent
-
-Open the cloned repository in the coding agent and begin with this prompt:
-
-```text
-Read README.md, CLAUDE.md, and docs/HANDOFF.md completely. Run
-./scripts/verify.sh before changing code. Summarize the architecture and the
-P0 acceptance gaps, then propose one bounded task. Do not claim physical phone,
-real-paper, or real-model validation unless you actually perform it.
-```
-
-`CLAUDE.md` contains the source boundaries, conventions, safety rules and code
-entry points. `docs/HANDOFF.md` contains the ordered remaining work. Ask the
-agent to complete one item at a time, add regression tests, and rerun
-`./scripts/verify.sh` before committing.
-
-Because the repository is public, another person can always fork it and send a
-pull request. To let a friend push branches directly, the repository owner must
-also add that person's GitHub username under **Settings → Collaborators**.
-
-## Troubleshooting
-
-### `pnpm: command not found`
-
-Install Node.js 22 or newer, then run:
+Run the explicitly opt-in real model tests from `apps/api`:
 
 ```bash
-corepack enable
-corepack prepare pnpm@11.20.0 --activate
+SAMAJH_RUN_OLLAMA_INTEGRATION=1 \
+SAMAJH_REAL_IMAGE_PATH=/path/to/authorized-handwritten-photo.jpg \
+../../.venv/bin/python -m pytest -q -s tests/test_real_ollama_integration.py
 ```
 
-### Python cannot create `.venv`
+The default suite never disguises a mock as a real model. Browser, responsive, accessibility, clean-install, production proxy, and physical phone procedures are documented in [docs/TESTING.md](docs/TESTING.md).
 
-On Ubuntu/WSL, install the venv package and retry:
+## 15. Troubleshooting
 
-```bash
-sudo apt update
-sudo apt install python3 python3-venv python3-pip
-./scripts/setup.sh
-```
+The launcher usually prints the recovery step directly. Common fixes:
 
-### Port 3000 or 8000 is already in use
+- enable pnpm with `corepack enable`;
+- install a supported Python with `venv` support;
+- free ports 3000/8000 or set `SAMAJH_WEB_PORT`/`SAMAJH_API_PORT`;
+- run `ollama pull qwen3-vl:8b` when the model is missing;
+- use file/photo upload when a phone camera is blocked by plain LAN HTTP;
+- inspect the app-data `logs/` directory if a service exits.
 
-Choose different ports; the launcher keeps the proxy configuration aligned:
+See [TROUBLESHOOTING.md](TROUBLESHOOTING.md) for exact commands and safe reset guidance.
 
-```bash
-WEB_PORT=3001 API_PORT=8001 ./scripts/dev.sh
-```
+## 16. Privacy and security
 
-### The dashboard says Ollama is unavailable
+- no student names, cloud AI, analytics, trackers, or third-party scripts;
+- images, evidence, accounts, audit records, and SQLite stay in private local app storage;
+- anonymous QR payloads never identify a child;
+- Argon2id password hashes and opaque HttpOnly, SameSite login cookies;
+- authoritative server-side role and ownership checks;
+- retained originals plus question-scoped crops for auditability;
+- configurable 30-day image retention and explicit uncertainty abstention;
+- `.env`, databases, images, logs, certificates, and local runtime state are gitignored.
 
-That is expected in no-model mode. Set `SAMAJH_AI_PROVIDER=manual` in `.env`
-and use Demo Mode, or install Ollama and the configured model.
+A public tunnel changes the privacy boundary and is forbidden for student work. Hosted AI would require an explicit new adapter, privacy review, and consent—not merely an API key.
 
-### Login is impossible after a new setup
+## 17. Known limits and physical validation status
 
-A default password is intentionally never created. Run:
+- Only the Grade 5 unlike-denominator fraction template/topic is implemented.
+- The real local model passed an authorized handwritten-photo smoke test and full three-crop production-fixture processing. One sample is not an accuracy rate.
+- **Physical paper verification is pending:** a production ticket has not yet completed the documented print-at-100%, real-phone, private-HTTPS, classroom-light single/batch acceptance matrix.
+- A multi-student labelled handwriting study is pending; no classroom CER/precision/recall claim is made.
+- Camera access on a phone needs trusted HTTPS; file/photo upload is the supported fallback.
+- Local inference is serialized and the laptop must remain awake.
+- This is a cross-platform source installer/launcher, not a signed `.dmg`, `.msi`, or distro package.
 
-```bash
-./.venv/bin/python scripts/create_admin.py --username admin
-```
-
-Then create teacher accounts from the administrator interface.
-
-### The phone camera does not open
-
-Plain LAN HTTP is not a secure browser context. Follow the private `mkcert`
-procedure in `docs/TESTING.md`; granting camera permission cannot override an
-invalid or missing HTTPS certificate.
-
-## Privacy and safety
-
-- No student names are stored.
-- Student images remain on the local machine in the supported architecture.
-- The QR identifies an anonymous ticket, not a child.
-- Images are configured for 30-day retention.
-- Uncertain AI output is withheld from the radar until reviewed.
-- Demo and mock results are visibly labelled and must never be presented as
-  real student analysis.
-- Ollama should never be exposed directly to the internet.
-
-## Known limits
-
-- Only the Grade 5 unlike-denominator fraction template is implemented.
-- Real printed single and batch tickets have not passed the documented phone
-  acceptance test under classroom lighting.
-- One real handwriting image was transcribed correctly; this is not an
-  accuracy rate. A labelled multi-student corpus is still required.
-- Processing is local and serialized. The laptop must remain awake while the
-  web app, API and model are in use.
-- There is no packaged desktop installer or automatic operating-system service.
-
-These limits are the intended next work, not hidden defects. Start with the
-ordered checklist in [docs/HANDOFF.md](docs/HANDOFF.md).
+For a four-minute presentation and honest claim wording, use [JUDGE_GUIDE.md](JUDGE_GUIDE.md).
