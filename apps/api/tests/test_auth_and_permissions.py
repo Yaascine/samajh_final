@@ -61,6 +61,32 @@ def auth_app(tmp_path):
     app.dependency_overrides.clear()
 
 
+@pytest.fixture
+def setup_app(tmp_path):
+    app.dependency_overrides.pop(auth.current_user, None)
+    engine = create_engine(
+        "sqlite://",
+        connect_args={"check_same_thread": False},
+        poolclass=StaticPool,
+    )
+    SQLModel.metadata.create_all(engine)
+    settings = Settings(
+        samajh_database_url="sqlite://",
+        samajh_data_dir=tmp_path,
+        samajh_ai_provider="manual",
+    )
+
+    def override_session():
+        with Session(engine) as db:
+            yield db
+
+    app.dependency_overrides[get_session] = override_session
+    app.dependency_overrides[get_settings] = lambda: settings
+    with TestClient(app) as client:
+        yield client, engine
+    app.dependency_overrides.clear()
+
+
 def login(client: TestClient, username: str, password: str):
     return client.post("/auth/login", json={"username": username, "password": password})
 
@@ -109,7 +135,8 @@ def test_account_can_change_password_without_losing_current_session(auth_app):
         "current_password": "teacher-pass-123",
         "new_password": "replacement-pass-123",
     })
-    assert response.status_code == 204
+    assert response.status_code == 200
+    assert response.json()["must_change_password"] is False
     assert client.get("/auth/me").status_code == 200
     with Session(engine) as db:
         account = db.exec(select(UserAccount).where(UserAccount.username == "ayesha")).one()
@@ -135,6 +162,62 @@ def test_feature_routes_require_authentication(auth_app):
     assert client.post("/classes", json={"name": "5-A"}).status_code == 401
 
 
+def test_public_launcher_health_does_not_require_authentication(setup_app):
+    client, _ = setup_app
+    assert client.get("/health/live").json()["status"] == "ok"
+    readiness = client.get("/health/ready")
+    assert readiness.status_code == 200
+    assert readiness.json()["ready"] is True
+    assert readiness.json()["components"]["database"]["status"] == "ok"
+
+
+def test_first_run_creates_only_initial_admin_and_logs_in(setup_app):
+    client, engine = setup_app
+    assert client.get("/setup/status").json() == {"required": True}
+    response = client.post("/setup/admin", json={
+        "username": " LocalAdmin ",
+        "password": "a-secure-local-password",
+    })
+    assert response.status_code == 201
+    assert response.json()["role"] == "admin"
+    assert "HttpOnly" in response.headers["set-cookie"]
+    assert client.get("/auth/me").status_code == 200
+    assert client.get("/setup/status").json() == {"required": False}
+    assert client.post("/setup/admin", json={
+        "username": "second-admin",
+        "password": "another-secure-password",
+    }).status_code == 409
+    with Session(engine) as db:
+        accounts = db.exec(select(UserAccount)).all()
+        assert len(accounts) == 1
+        assert accounts[0].username == "localadmin"
+        assert accounts[0].password_hash.startswith("$argon2")
+        assert db.exec(select(AuditEvent).where(AuditEvent.event_type == "initial_admin_created")).first()
+
+
+def test_teacher_gets_session_bound_phone_url_qr_and_upload_fallback_state(auth_app):
+    client, _, _ = auth_app
+    assert login(client, "ayesha", "teacher-pass-123").status_code == 200
+    class_id = client.post("/classes", json={"name": "5-A"}).json()["id"]
+    session_id = client.post(
+        "/sessions", json={"class_id": class_id, "expected_ticket_count": 2}
+    ).json()["id"]
+
+    access = client.get("/scanner/access", params={"session_id": session_id})
+    assert access.status_code == 200
+    payload = access.json()
+    assert f"session={session_id}" in payload["url"]
+    assert payload["camera_ready"] is False
+    assert "upload" in payload["warning"].lower()
+
+    qr = client.get("/scanner/qr", params={"session_id": session_id})
+    assert qr.status_code == 200
+    assert qr.headers["content-type"] == "image/png"
+    assert qr.content.startswith(b"\x89PNG")
+    assert client.get("/scanner/access", params={"session_id": 1}).status_code == 404
+    assert client.get("/scanner/qr", params={"session_id": 1}).status_code == 404
+
+
 def test_teacher_cannot_access_admin_or_another_teachers_session(auth_app):
     client, _, _ = auth_app
     assert login(client, "ayesha", "teacher-pass-123").status_code == 200
@@ -154,8 +237,12 @@ def test_admin_can_create_disable_and_reset_teacher(auth_app):
     })
     assert created.status_code == 201
     user_id = created.json()["id"]
+    with Session(engine) as db:
+        assert db.get(UserAccount, user_id).must_change_password is True
     assert client.patch(f"/admin/users/{user_id}", json={"is_active": False}).status_code == 200
-    assert client.post(f"/admin/users/{user_id}/reset-password", json={"password": "reset-pass-1234"}).status_code == 204
+    reset = client.post(f"/admin/users/{user_id}/reset-password", json={"password": "reset-pass-1234"})
+    assert reset.status_code == 200
+    assert reset.json() == {"updated": True}
     with Session(engine) as db:
         account = db.get(UserAccount, user_id)
         assert account and not account.is_active and account.must_change_password

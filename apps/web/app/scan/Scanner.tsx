@@ -55,19 +55,11 @@ export function Scanner({ buildId }: { buildId?: string }) {
   const camera = useCamera(videoRef);
   const [debug, setDebug] = useState(false);
   const [showLog, setShowLog] = useState(false);
-  const [hydrated, setHydrated] = useState(false);
   const [mode, setMode] = useState<"single" | "batch">("single");
   const [sessionId, setSessionId] = useState<number | null>(null);
   const [availableSessions, setAvailableSessions] = useState<Array<{ id: number; class_name: string | null }>>([]);
   const { language } = useLanguage();
   const calibration = useCalibration();
-
-  // Runs only on the client, after React has taken over the server-rendered
-  // DOM. Until this flips, clicks cannot work — so the badge is the direct
-  // answer to "is this page hydrated or just visually server-rendered?".
-  useEffect(() => {
-    setHydrated(true);
-  }, []);
 
   // Analysis is gated on `live`, which the startup sequence only reaches after
   // play() resolved *and* the video reported non-zero dimensions.
@@ -196,22 +188,14 @@ export function Scanner({ buildId }: { buildId?: string }) {
             </button>
           </div>
           <span className="topbar-right">
-            <span
-              className={`hydrated-badge ${hydrated ? "hydrated" : "not-hydrated"}`}
-              title="build ID + hydration state — HYDRATED means React mounted and click handlers are live"
-            >
-              {hydrated ? "HYDRATED" : "SSR-ONLY"} · {buildId ?? "?"}
-            </span>
-            {camera.track ? `${camera.track.width}×${camera.track.height}` : ""}
+            {debug ? <span className="hydrated-badge hydrated">BUILD {buildId ?? "?"} · {camera.track ? `${camera.track.width}×${camera.track.height}` : "camera starting"}</span> : null}
             {camera.status === "live" && camera.canSwitch ? (
               <button className="ghost" onClick={() => void camera.switchCamera()}>
                 switch
               </button>
             ) : null}
-            <button className="ghost" onClick={() => setDebug((on) => !on)}>
-              {debug ? "hide debug" : "debug"}
-            </button>
-            {camera.status === "live" ? (
+            {debug ? <button className="ghost" onClick={() => setDebug(false)}>hide debug</button> : null}
+            {debug && camera.status === "live" ? (
               <button
                 className="ghost"
                 onClick={() => {

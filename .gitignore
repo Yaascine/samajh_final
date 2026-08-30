@@ -1,9 +1,13 @@
 .venv/
+.venv.unsupported-*/
 __pycache__/
 *.py[cod]
 .pytest_cache/
 node_modules/
 .next/
+playwright-report/
+test-results/
+.artifacts/
 dist/
 coverage/
 *.log
@@ -19,7 +23,11 @@ data/uploads/
 data/corrected/
 data/evidence/
 data/batches/
+data/logs/
+data/runtime/
 data/*.db
+data/*.sqlite
+data/*.sqlite3
 data/*.db-journal
 # SQLite WAL sidecars appear and vanish with every test run.
 data/*.db-shm

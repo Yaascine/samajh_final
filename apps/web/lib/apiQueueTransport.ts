@@ -64,7 +64,7 @@ export class BrowserQueueTransport implements QueueTransport {
     const response = await fetchWithTimeout(
       `${this.base}/tickets/${remoteTicketId}/process`,
       { method: "POST" },
-      140_000,
+      360_000,
     );
     if (response.status === 409) return this.status(remoteTicketId);
     const body = await ticket(response);

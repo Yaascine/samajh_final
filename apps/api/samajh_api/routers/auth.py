@@ -107,14 +107,14 @@ def logout(
     return response
 
 
-@router.post("/change-password", status_code=204)
+@router.post("/change-password")
 def change_password(
     payload: PasswordChangeRequest,
     request: Request,
     user: UserAccount = Depends(auth.current_user),
     db: Session = Depends(get_session),
     settings: Settings = Depends(get_settings),
-) -> None:
+) -> dict:
     if not auth.verify_password(user.password_hash, payload.current_password):
         raise HTTPException(status_code=400, detail="Current password is incorrect.")
     user.password_hash = auth.hash_password(payload.new_password)
@@ -128,3 +128,4 @@ def change_password(
             db.delete(login)
     db.commit()
     auth.audit(db, "password_changed", actor_user_id=user.id, target_type="account", target_id=str(user.id))
+    return account_payload(user, db)

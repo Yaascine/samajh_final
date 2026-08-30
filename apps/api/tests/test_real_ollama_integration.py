@@ -34,12 +34,10 @@ async def test_real_qwen3_vl_reads_existing_handwritten_fraction_image():
     if os.getenv("SAMAJH_RUN_OLLAMA_INTEGRATION") != "1":
         pytest.skip("set SAMAJH_RUN_OLLAMA_INTEGRATION=1 to contact local Ollama")
 
-    image = Path(
-        os.getenv(
-            "SAMAJH_REAL_IMAGE_PATH",
-            str(Path.home() / "Desktop/samajh-playground/test-ticket.jpeg"),
-        )
-    )
+    configured_image = os.getenv("SAMAJH_REAL_IMAGE_PATH")
+    if not configured_image:
+        pytest.skip("set SAMAJH_REAL_IMAGE_PATH to an authorized handwritten sample")
+    image = Path(configured_image)
     if not image.is_file():
         pytest.skip(f"real handwritten image is not available: {image.name}")
 

@@ -158,6 +158,27 @@ button, input, select { font: inherit; }
   .evidence-card { grid-template-columns: 1fr; }
 }
 
+.scanner-access { scroll-margin-top: 1rem; }
+.scanner-access-grid { display: grid; grid-template-columns: minmax(10rem, 0.55fr) minmax(18rem, 1.3fr) minmax(20rem, 1fr); gap: 1.25rem; align-items: start; }
+.scanner-qr { display: grid; place-items: center; gap: 0.5rem; padding: 1rem; border: 1px solid var(--shell-line); border-radius: 1rem; background: white; text-align: center; }
+.scanner-qr img { width: min(100%, 12rem); aspect-ratio: 1; }
+.scanner-instructions { display: grid; gap: 0.9rem; }
+.scanner-instructions h3, .scanner-instructions p { margin: 0; }
+.scanner-instructions ol { display: grid; gap: 0.45rem; margin: 0; padding-inline-start: 1.25rem; color: var(--shell-muted); }
+.scanner-url { display: block; overflow-wrap: anywhere; padding: 0.7rem; border-radius: 0.65rem; background: #eef3ee; color: #234735; }
+.connection-badge { display: inline-flex; align-items: center; gap: 0.4rem; padding: 0.45rem 0.7rem; border-radius: 999px; font-size: 0.78rem; font-weight: 800; }
+.connection-badge i { width: 0.55rem; height: 0.55rem; border-radius: 50%; background: currentColor; }
+.connection-badge.ready { color: #166534; background: #dcfce7; }.connection-badge.warning { color: #92400e; background: #fef3c7; }
+.privacy-warning { padding: 0.85rem; border-inline-start: 3px solid #d97706; background: #fffbeb; color: #78350f; }.privacy-warning p { margin-top: 0.25rem; color: inherit; }
+.ticket-upload { display: grid; gap: 0.85rem; padding: 1rem; border: 1px solid var(--shell-line); border-radius: 1rem; background: #f8faf8; }
+.ticket-upload h3, .ticket-upload p { margin: 0; }.ticket-upload p { margin-top: 0.3rem; color: var(--shell-muted); }
+.file-picker { position: relative; display: grid; place-items: center; min-height: 5rem; padding: 0.8rem; border: 1px dashed #86a493; border-radius: 0.75rem; background: white; color: #315744; font-weight: 750; text-align: center; cursor: pointer; }
+.file-picker input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
+.upload-stage { display: flex; align-items: center; gap: 0.5rem; font-weight: 750; color: #315744; }.upload-stage i { width: 0.65rem; height: 0.65rem; border-radius: 50%; background: #ca8a04; }.upload-stage.complete i { background: #16a34a; }.upload-stage.review i { background: #d97706; }.upload-stage.failed i { background: #dc2626; }
+.ticket-upload details code { display: block; margin-top: 0.5rem; padding: 0.6rem; overflow-wrap: anywhere; background: #f1f1ef; }
+@media (max-width: 1040px) { .scanner-access-grid { grid-template-columns: 12rem 1fr; }.ticket-upload { grid-column: 1 / -1; } }
+@media (max-width: 640px) { .scanner-access-grid { grid-template-columns: 1fr; }.ticket-upload { grid-column: auto; }.scanner-qr img { width: 10rem; } }
+
 .ur {
   font-family: var(--ur);
   direction: rtl;
@@ -208,7 +229,7 @@ button, input, select { font: inherit; }
   --shell-bg: #f3f5f1;
   --shell-surface: #fbfcfa;
   --shell-ink: #17211c;
-  --shell-muted: #657269;
+  --shell-muted: #58655c;
   --shell-line: #d8ded8;
   --shell-accent: #176b4d;
   --shell-accent-strong: #0f5138;
@@ -705,3 +726,31 @@ button.primary.big {
   text-align: center;
   font-size: 0.82rem;
 }
+.setup-page { min-height: 100dvh; display: grid; grid-template-columns: minmax(20rem, 0.9fr) minmax(28rem, 1.1fr); background: #f4f6f2; }
+.setup-intro { display: flex; flex-direction: column; justify-content: space-between; gap: 3rem; padding: clamp(2rem, 6vw, 5rem); color: #f5fff8; background: linear-gradient(145deg, #092d1e, #15533a); }
+.setup-intro h1 { max-width: 12ch; margin: 0.6rem 0 1rem; font-size: clamp(2.6rem, 5vw, 4.8rem); line-height: 0.98; }
+.setup-intro p, .setup-intro li { max-width: 38rem; color: #d0e7d8; line-height: 1.65; }
+.setup-intro ul { display: grid; gap: 0.5rem; padding-inline-start: 1.25rem; }
+.setup-panel { display: grid; place-items: center; padding: clamp(1.5rem, 6vw, 5rem); }
+.setup-panel form { width: min(100%, 32rem); display: grid; gap: 1.15rem; padding: clamp(1.5rem, 5vw, 3rem); border: 1px solid var(--shell-line); border-radius: var(--shell-radius); background: white; box-shadow: 0 1.5rem 4rem rgb(20 45 30 / 10%); }
+.setup-panel form > div p, .setup-panel small { color: var(--shell-muted); }
+.setup-panel label { display: grid; gap: 0.45rem; font-weight: 750; }
+.setup-panel input { width: 100%; }
+
+@media (max-width: 760px) {
+  .setup-page { grid-template-columns: 1fr; }
+  .setup-intro { min-height: 42dvh; padding: 1.5rem; gap: 2rem; }
+  .setup-intro h1 { font-size: 2.7rem; }
+  .setup-intro ul { display: none; }
+  .setup-panel { padding: 1rem; }
+}
+
+/* The session workspace deliberately retains its dark evidence surfaces
+   inside the light product shell. Keep text contrast explicit so legacy root
+   tokens cannot leak across that boundary. */
+.app-shell .session-page .session-header p,
+.app-shell .session-page .ticket-upload > div > p { color: #46534b; }
+.app-shell .session-page .privacy-warning p { color: #78350f; }
+.app-shell .session-page .secondary-button { color: #f5faf7; background: #0f5138; }
+.app-shell .session-page .evidence-card b,
+.app-shell .session-page .evidence-browser b { color: #f8fafc; }

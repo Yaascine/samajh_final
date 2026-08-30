@@ -11,6 +11,7 @@ from sqlalchemy import func, text
 from sqlmodel import Session, select
 
 from samajh_api.ai.base import AIProvider
+from samajh_api import __version__
 from samajh_api.ai.factory import get_provider
 from samajh_api.ai.factory import reset_provider
 from samajh_api.core.config import Settings, get_settings
@@ -31,6 +32,7 @@ from samajh_api.models.entities import (
 )
 from samajh_api.services import auth
 from samajh_api.services import processing
+from samajh_api.services import demo
 
 router = APIRouter(prefix="/admin", tags=["administration"])
 
@@ -55,6 +57,10 @@ class SystemUpdate(BaseModel):
     ollama_model: str | None = Field(default=None, min_length=1, max_length=120)
     queue_concurrency: int | None = Field(default=None, ge=1, le=4)
     retention_days: int | None = Field(default=None, ge=1, le=365)
+
+
+class DemoReset(BaseModel):
+    confirmation: str = Field(pattern="^RESET DEMO DATA$")
 
 
 def _account_row(db: Session, account: UserAccount) -> dict:
@@ -141,6 +147,7 @@ def create_user(
         password_hash=auth.hash_password(payload.password),
         role=AccountRole.TEACHER,
         teacher_id=teacher.id,
+        must_change_password=True,
     )
     db.add(account)
     db.commit()
@@ -180,13 +187,13 @@ def update_user(
     return _account_row(db, target)
 
 
-@router.post("/users/{user_id}/reset-password", status_code=204)
+@router.post("/users/{user_id}/reset-password")
 def reset_password(
     user_id: int,
     payload: PasswordReset,
     admin: UserAccount = Depends(auth.require_admin),
     db: Session = Depends(get_session),
-) -> None:
+) -> dict:
     target = db.get(UserAccount, user_id)
     if target is None:
         raise HTTPException(status_code=404, detail="Account not found.")
@@ -198,6 +205,7 @@ def reset_password(
         db.delete(login)
     db.commit()
     auth.audit(db, "password_reset", actor_user_id=admin.id, target_type="account", target_id=str(target.id))
+    return {"updated": True}
 
 
 @router.get("/jobs")
@@ -257,6 +265,7 @@ async def system(
     usage = shutil.disk_usage(settings.samajh_data_dir)
     db.exec(text("SELECT 1"))
     return {
+        "version": __version__,
         "ollama_model": _stored_setting(db, "ollama_model", settings.ollama_model),
         "queue_concurrency": int(_stored_setting(db, "queue_concurrency", str(settings.samajh_ai_max_concurrency))),
         "retention_days": int(_stored_setting(db, "retention_days", str(settings.samajh_image_retention_days))),
@@ -265,6 +274,9 @@ async def system(
         "ollama": ai.model_dump(mode="json"),
         "api_health": "ok",
         "database_health": "ok",
+        "frontend_health": "running",
+        "scanner_camera_ready": settings.samajh_scanner_base_url.startswith("https://"),
+        "scanner_status": "trusted HTTPS" if settings.samajh_scanner_base_url.startswith("https://") else "LAN upload ready; live camera needs HTTPS",
     }
 
 
@@ -299,3 +311,22 @@ def update_system(
         reset_provider()
     auth.audit(db, "system_settings_updated", actor_user_id=admin.id, target_type="system", detail={key: value for key, value in values.items() if value is not None})
     return {"updated": True}
+
+
+@router.delete("/demo-data")
+def reset_demo_data(
+    payload: DemoReset,
+    admin: UserAccount = Depends(auth.require_admin),
+    db: Session = Depends(get_session),
+    settings: Settings = Depends(get_settings),
+) -> dict:
+    del payload
+    removed = demo.reset_demo_data(db, settings)
+    auth.audit(
+        db,
+        "demo_data_reset",
+        actor_user_id=admin.id,
+        target_type="demo_data",
+        detail=removed,
+    )
+    return removed

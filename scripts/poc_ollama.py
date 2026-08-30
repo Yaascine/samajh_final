@@ -40,7 +40,6 @@ DEFAULT_QUESTION = QuestionContext(
 )
 
 CANDIDATE_IMAGES = [
-    Path.home() / "Desktop" / "samajh-playground" / "test-ticket.jpeg",
     REPO_ROOT / "data" / "demo" / "synthetic-q1-crop.png",
 ]
 

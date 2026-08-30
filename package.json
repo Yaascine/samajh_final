@@ -1,15 +1,19 @@
 {
   "name": "samajh",
-  "version": "0.1.0",
+  "version": "1.0.0-rc1",
   "private": true,
   "type": "module",
   "scripts": {
     "test": "pnpm -r --if-present test",
     "typecheck": "pnpm -r typecheck",
+    "test:e2e": "playwright test",
     "dev": "pnpm --filter @samajh/web dev",
-    "build": "pnpm --filter @samajh/web build"
+    "build": "pnpm --filter @samajh/web build",
+    "start": "pnpm --filter @samajh/web start"
   },
   "devDependencies": {
+    "@axe-core/playwright": "^4.13.0",
+    "@playwright/test": "^1.62.1",
     "typescript": "^5.9.3",
     "vitest": "^4.1.10"
   },

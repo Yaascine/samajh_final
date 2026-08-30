@@ -25,7 +25,11 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [loading, setLoading] = useState(true);
   const refresh = useCallback(async () => {
     try {
-      const response = await fetch("/api/auth/me", { cache: "no-store", credentials: "same-origin" });
+      const response = await fetch(`/api/auth/me?fresh=${Date.now()}`, {
+        cache: "no-store",
+        credentials: "same-origin",
+        headers: { "cache-control": "no-cache" },
+      });
       if (!response.ok) { setAccount(null); return null; }
       const next = await response.json() as Account;
       setAccount(next);

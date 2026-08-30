@@ -71,6 +71,21 @@ def qr_data_uri(payload_json: str) -> str:
     return f"data:image/png;base64,{encoded}"
 
 
+def qr_png(value: str) -> bytes:
+    """Render an arbitrary local scanner URL as PNG bytes."""
+    code = qrcode.QRCode(
+        error_correction=qrcode.constants.ERROR_CORRECT_M,
+        box_size=8,
+        border=4,
+    )
+    code.add_data(value)
+    code.make(fit=True)
+    image = code.make_image(fill_color="black", back_color="white")
+    buffer = BytesIO()
+    image.save(buffer, format="PNG")
+    return buffer.getvalue()
+
+
 def _style(rect: Rect, template: TicketTemplate) -> str:
     """Absolute position in percentages of the ticket box."""
     pct = rect.to_percent(template.normalized_width, template.normalized_height)

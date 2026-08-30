@@ -10,6 +10,8 @@ an HTTP client.
 from __future__ import annotations
 
 import shutil
+import socket
+from urllib.parse import urlencode
 
 from fastapi import APIRouter, Depends, File, Form, HTTPException, Response, UploadFile, status
 from fastapi.responses import FileResponse
@@ -106,6 +108,65 @@ def health_storage(settings: Settings = Depends(get_settings)) -> dict:
 
 
 # --- reference data -----------------------------------------------------
+
+
+def _private_lan_ip() -> str:
+    """Best-effort primary LAN address without sending network traffic."""
+    try:
+        with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as probe:
+            probe.connect(("192.0.2.1", 9))
+            return str(probe.getsockname()[0])
+    except OSError:
+        return "127.0.0.1"
+
+
+def _scanner_access(settings: Settings, session_id: int) -> dict:
+    base = settings.samajh_scanner_base_url.rstrip("/")
+    if not base:
+        base = f"http://{_private_lan_ip()}:{settings.samajh_web_port}"
+    url = f"{base}/scan?{urlencode({'session': session_id, 'mode': 'single'})}"
+    secure = base.startswith("https://") or base.startswith("http://localhost") or base.startswith("http://127.0.0.1")
+    return {
+        "url": url,
+        "secure": secure,
+        "camera_ready": secure,
+        "connection": "trusted_https" if base.startswith("https://") else "local_lan",
+        "warning": None if secure else "Live camera access requires trusted HTTPS. Photo upload remains available on this local link.",
+    }
+
+
+def _authorize_scanner_session(
+    db: Session, session_id: int, user: UserAccount
+) -> ClassSession:
+    class_session = _get_session_or_404(db, session_id)
+    if user.role == AccountRole.TEACHER:
+        school_class = db.get(SchoolClass, class_session.class_id)
+        if school_class is None or school_class.teacher_id != user.teacher_id:
+            raise HTTPException(status_code=404, detail="Resource not found.")
+    return class_session
+
+
+@router.get("/scanner/access", tags=["scanner"])
+def scanner_access(
+    session_id: int,
+    db: Session = Depends(get_session),
+    settings: Settings = Depends(get_settings),
+    user: UserAccount = Depends(auth.current_user),
+) -> dict:
+    _authorize_scanner_session(db, session_id, user)
+    return _scanner_access(settings, session_id)
+
+
+@router.get("/scanner/qr", tags=["scanner"])
+def scanner_qr(
+    session_id: int,
+    db: Session = Depends(get_session),
+    settings: Settings = Depends(get_settings),
+    user: UserAccount = Depends(auth.current_user),
+) -> Response:
+    _authorize_scanner_session(db, session_id, user)
+    content = printing.qr_png(_scanner_access(settings, session_id)["url"])
+    return Response(content=content, media_type="image/png", headers={"Cache-Control": "no-store"})
 
 
 @router.get("/categories", tags=["reference"])

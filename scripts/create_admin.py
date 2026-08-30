@@ -32,8 +32,8 @@ def main() -> None:
     except ValueError as exc:
         raise SystemExit(str(exc)) from exc
     with Session(get_engine()) as db:
-        if db.exec(select(UserAccount).where(UserAccount.username == username)).first():
-            raise SystemExit("That username already exists.")
+        if db.exec(select(UserAccount)).first():
+            raise SystemExit("Initial setup is already complete. Manage accounts from the Admin workspace.")
         account = UserAccount(username=username, password_hash=password_hash, role=AccountRole.ADMIN)
         db.add(account)
         db.commit()

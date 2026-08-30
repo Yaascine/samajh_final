@@ -6,7 +6,7 @@ import { useEffect, useState } from "react";
 import { useAuth } from "@/lib/auth";
 import { LanguageSwitch, useLanguage } from "@/lib/i18n";
 
-const PUBLIC = new Set(["/", "/login", "/privacy", "/camera-test"]);
+const PUBLIC = new Set(["/", "/login", "/setup", "/privacy", "/camera-test"]);
 const teacherNav = [
   ["/dashboard", "Home", "ہوم"], ["/sessions", "Sessions", "سیشن"],
   ["/scan", "Scan", "سکین"], ["/review", "Review", "جائزہ"],
@@ -37,6 +37,7 @@ export function AppFrame({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     if (!loading && !isPublic && !account) router.replace(`/login?next=${encodeURIComponent(pathname)}`);
     if (!loading && account?.role === "teacher" && pathname.startsWith("/admin")) router.replace("/dashboard");
+    if (!loading && account?.must_change_password && pathname !== "/settings") router.replace("/settings");
   }, [account, isPublic, loading, pathname, router]);
   useEffect(() => {
     if (isPublic || !account) return;

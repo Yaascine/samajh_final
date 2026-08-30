@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { FormEvent, Suspense, useState } from "react";
+import { FormEvent, Suspense, useEffect, useState } from "react";
 import { Account, useAuth } from "@/lib/auth";
 
 function LoginForm() {
@@ -13,6 +13,13 @@ function LoginForm() {
   const [password, setPassword] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    void fetch("/api/setup/status", { cache: "no-store" })
+      .then(async (response) => response.ok ? await response.json() as { required: boolean } : null)
+      .then((state) => { if (state?.required) router.replace("/setup"); })
+      .catch(() => undefined);
+  }, [router]);
 
   async function submit(event: FormEvent) {
     event.preventDefault();

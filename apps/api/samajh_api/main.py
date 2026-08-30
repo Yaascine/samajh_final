@@ -14,10 +14,13 @@ from fastapi import Depends, FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 
+from samajh_api import __version__
 from samajh_api.core.config import get_settings
 from samajh_api.routers.admin import router as admin_router
 from samajh_api.routers.api import router
 from samajh_api.routers.auth import router as auth_router
+from samajh_api.routers.health import router as health_router
+from samajh_api.routers.setup import router as setup_router
 from samajh_api.services.auth import authorize_api_path
 from samajh_api.services.retention import purge_expired_images
 from samajh_api.services.runtime_settings import apply_runtime_settings
@@ -38,7 +41,7 @@ async def lifespan(_: FastAPI):
 
 app = FastAPI(
     title="Samajh API",
-    version="0.2.0",
+    version=__version__,
     description=(
         "Classroom misconception radar for Grade 5 fractions. Runs entirely "
         "on the teacher's machine."
@@ -57,6 +60,8 @@ app.add_middleware(
 )
 
 app.include_router(auth_router)
+app.include_router(health_router)
+app.include_router(setup_router)
 app.include_router(admin_router)
 app.include_router(router, dependencies=[Depends(authorize_api_path)])
 

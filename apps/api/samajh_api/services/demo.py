@@ -3,6 +3,8 @@
 from pathlib import Path
 
 from PIL import Image, ImageDraw
+import shutil
+
 from sqlmodel import Session, select
 
 from samajh_api.ai.providers import MockAIProvider
@@ -15,6 +17,11 @@ from samajh_api.models.entities import (
     SourceType,
     Teacher,
     Ticket,
+    BatchCapture,
+    GeneratedLesson,
+    ProcessingEvent,
+    QuestionResult,
+    TeacherOverride,
 )
 from samajh_api.services import processing
 
@@ -108,3 +115,42 @@ async def seed_demo(
             evidence_paths=paths,
         )
     return session
+
+
+def reset_demo_data(db: Session, settings: Settings) -> dict[str, int]:
+    """Delete only explicitly synthetic fixture sessions and their artifacts."""
+    classes = db.exec(select(SchoolClass).where(SchoolClass.name == DEMO_CLASS)).all()
+    sessions: list[ClassSession] = []
+    for school_class in classes:
+        sessions.extend(db.exec(
+            select(ClassSession)
+            .where(ClassSession.class_id == school_class.id)
+            .where(ClassSession.capture_mode == CaptureMode.FIXTURE)
+        ).all())
+
+    ticket_count = 0
+    for class_session in sessions:
+        for lesson in db.exec(select(GeneratedLesson).where(GeneratedLesson.session_id == class_session.id)).all():
+            db.delete(lesson)
+        for batch in db.exec(select(BatchCapture).where(BatchCapture.session_id == class_session.id)).all():
+            db.delete(batch)
+        tickets = db.exec(select(Ticket).where(Ticket.session_id == class_session.id)).all()
+        ticket_count += len(tickets)
+        for ticket in tickets:
+            for result in db.exec(select(QuestionResult).where(QuestionResult.ticket_id == ticket.id)).all():
+                for override in db.exec(select(TeacherOverride).where(TeacherOverride.question_result_id == result.id)).all():
+                    db.delete(override)
+                db.delete(result)
+            for event in db.exec(select(ProcessingEvent).where(ProcessingEvent.ticket_id == ticket.id)).all():
+                db.delete(event)
+            db.delete(ticket)
+        db.delete(class_session)
+    db.commit()
+
+    for school_class in classes:
+        remaining = db.exec(select(ClassSession).where(ClassSession.class_id == school_class.id)).first()
+        if remaining is None:
+            db.delete(school_class)
+    db.commit()
+    shutil.rmtree(settings.evidence_dir / "demo", ignore_errors=True)
+    return {"sessions_removed": len(sessions), "tickets_removed": ticket_count}

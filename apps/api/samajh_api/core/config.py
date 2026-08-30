@@ -8,13 +8,31 @@ re-running the fixture suite, not hunting for constants.
 from __future__ import annotations
 
 from functools import lru_cache
+import os
 from pathlib import Path
+import sys
 
 from pydantic import Field
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 # apps/api/samajh_api/core/config.py -> repository root
 REPO_ROOT = Path(__file__).resolve().parents[4]
+
+
+def default_data_dir() -> Path:
+    """Return the platform-native per-user data directory.
+
+    Runtime databases and student images must not live in a Git checkout. The
+    environment can still override this with ``SAMAJH_DATA_DIR`` for tests,
+    backups, and managed installations.
+    """
+    if sys.platform == "win32":
+        base = Path(os.environ.get("LOCALAPPDATA", Path.home() / "AppData" / "Local"))
+        return base / "Samajh"
+    if sys.platform == "darwin":
+        return Path.home() / "Library" / "Application Support" / "Samajh"
+    base = Path(os.environ.get("XDG_DATA_HOME", Path.home() / ".local" / "share"))
+    return base / "samajh"
 
 
 class Settings(BaseSettings):
@@ -46,7 +64,7 @@ class Settings(BaseSettings):
     samajh_confidence_threshold: float = 0.85
 
     # --- Storage --------------------------------------------------------
-    samajh_data_dir: Path = REPO_ROOT / "data"
+    samajh_data_dir: Path = Field(default_factory=default_data_dir)
     samajh_database_url: str = ""
 
     # PRD requirement: uploaded student work is purged after 30 days.
@@ -78,10 +96,17 @@ class Settings(BaseSettings):
     # Set true behind trusted HTTPS. Local HTTP development must leave this
     # false or browsers will correctly refuse to return the cookie.
     samajh_secure_cookies: bool = False
+    # Random per-launch identifier used only to prove PID-file ownership to
+    # the stop controller. It is not an authentication credential.
+    samajh_instance_id: str = ""
+    # Populated by the production launcher. A configured HTTPS URL takes
+    # precedence over the automatically detected private-LAN HTTP fallback.
+    samajh_scanner_base_url: str = ""
+    samajh_web_port: int = 3000
 
     @property
     def database_url(self) -> str:
-        """SQLite URL, defaulting to ``data/samajh.db`` beside the repo."""
+        """SQLite URL, defaulting to the platform-native application folder."""
         if self.samajh_database_url:
             return self.samajh_database_url
         return f"sqlite:///{self.samajh_data_dir / 'samajh.db'}"
