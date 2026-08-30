@@ -1,4 +1,68 @@
-# Samajh (سمجھ)
+# Samajh Final (سمجھ)
+
+> Local-first Grade 5 fraction misconception detection from anonymous handwritten exit tickets.
+
+## Start here — five-minute handoff
+
+This repository is a working **v1.0.0 release candidate**, not an empty prototype. The software path is implemented and tested from first launch through reports. The main unfinished job is physical validation with real printed tickets and phones.
+
+If you are taking over the project:
+
+1. Read this section and [JUDGE_GUIDE.md](JUDGE_GUIDE.md).
+2. Install Python 3.11–3.13, Node.js 20.9+ (Node 22 recommended), and run `corepack enable`.
+3. Start the app with the platform launcher listed below.
+4. On a fresh database, create the first administrator in the browser. There is no default password.
+5. Use **Launch Demo Mode** first. It verifies the full review/radar/lesson/report workflow without Ollama or paper.
+6. Install Ollama and `qwen3-vl:8b` when you are ready to test real handwriting.
+7. Complete the printed-paper checklist below before claiming classroom or judge validation.
+
+Clone and launch on macOS/Linux:
+
+```bash
+git clone https://github.com/Yaascine/samajh_final.git
+cd samajh_final
+corepack enable
+./Start-Samajh.command  # macOS
+# ./start-samajh.sh     # Linux
+```
+
+On Windows, clone/download the repository, run `corepack enable` once in PowerShell, then double-click `Start-Samajh.bat`.
+
+## Current status
+
+### Already finished
+
+- one-click start/stop launchers for macOS, Windows, and Linux;
+- production FastAPI and Next.js startup—no development server or reload mode;
+- private platform-specific database, images, evidence, logs, and runtime state;
+- one-time first-admin setup, teacher accounts, roles, password changes, and ownership checks;
+- class/session creation and anonymous printable fraction exit tickets;
+- laptop scanning, durable browser queue, phone QR entry, and photo/file upload fallback;
+- real local `qwen3-vl:8b` transcription plus deterministic misconception rules;
+- uncertainty abstention, evidence-backed teacher review, radar, bilingual lessons, reports, and CSV;
+- deterministic Demo Mode for a reliable judge presentation;
+- system health, safe restart/stop, clean-install simulation, automated tests, and handoff documentation.
+
+### Still left to do
+
+The software release gate passes. These physical/product-validation tasks remain:
+
+1. Print the production ticket from the app at **A4 landscape, 100% scale**. Disable “Fit to page.”
+2. Test at least 10 genuinely handwritten tickets from several writers—not generated handwriting.
+3. Test one-ticket and two-to-five-ticket batch capture under bright, dim, shadowed, rotated, and perspective conditions.
+4. Test both laptop capture and a real phone. Phone camera mode needs a trusted private HTTPS URL; file/photo upload is the supported fallback.
+5. Compare every question transcription and classification against a manually labelled answer sheet.
+6. Record failures, false classifications, abstentions, processing time, phone/browser/OS, and lighting conditions.
+7. Fix any repeatable crop, marker, QR, or transcription problems and rerun `./scripts/verify.sh`.
+8. Only after that matrix passes, update the “physical validation pending” wording and create the final `v1.0.0` release.
+
+Do not claim a classroom accuracy rate from the current one-photo AI smoke test. The detailed acceptance matrix is in [docs/TESTING.md](docs/TESTING.md).
+
+## What changed in this release candidate
+
+Compared with the earlier development repository, this release adds portable application data, production launch orchestration, first-run setup, safe process ownership, Ollama/model recovery states, phone-session QR access, same-pipeline image upload, admin diagnostics, demo-data reset, forced temporary-password changes, six-minute AI proxy support, responsive/accessibility fixes, browser E2E tests, clean-install coverage, and complete install/judge/troubleshooting guides.
+
+The release also removes the developer-machine image dependency. Real-image integration tests now run only when an authorized image path is supplied explicitly through `SAMAJH_REAL_IMAGE_PATH`.
 
 ## 1. Project overview
 
